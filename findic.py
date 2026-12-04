@@ -64,23 +64,19 @@ class FindICIndexEntry(ddosa.DataAnalysis):
     #version_from_index=False
 
     def get_icversion(self, icroot):
-        if "t20221103_osa11.2" not in icroot:
-            icversion = self.icversion
-            print("using pre-set icversion", icversion)
+        print("will use computed icversion")
+        if (icversion:=getattr(self, '_icversion', None)) is not None:
+            print("already computed icversion:", icversion)
         else:
-            print("will use computed icversion")
-            if (icversion:=getattr(self, '_icversion', None)) is not None:
-                print("already computed icversion:", icversion)
-            else:
-                print("will derive icversion from memonic")
-                master_file = fits.open(icroot + "/idx/ic/ic_master_file.fits")
-                print(master_file[2].data)
-                print(master_file[3].data)
-                m_row = master_file[3].data[master_file[3].data['MNEMONIC'] == "OSA"]
-                print("m_row", m_row)
-                print("m_row", master_file[3].data.columns)
-                self._icversion = m_row[self.ds.replace(".", "").replace("-", "_")]
-                icversion = self._icversion
+            print("will derive icversion from memonic")
+            master_file = fits.open(icroot + "/idx/ic/ic_master_file.fits")
+            print(master_file[2].data)
+            print(master_file[3].data)
+            m_row = master_file[3].data[master_file[3].data['MNEMONIC'] == "OSA"]
+            print("m_row", m_row)
+            print("m_row", master_file[3].data.columns)
+            self._icversion = m_row[self.ds.replace(".", "").replace("-", "_")]
+            icversion = self._icversion
 
         return icversion
 
@@ -122,19 +118,19 @@ class FindICIndexEntry(ddosa.DataAnalysis):
 
         idx = fits.open(idxfn)[1].data
 
+        need_icversion = self.get_icversion(icroot)
         for v1, v2, vv in zip(idx['VSTART'],idx['VSTOP'],idx['VERSION']):
-            print("requested:", t1, t2, self.get_icversion(icroot), "valid in IC:", v1, v2, vv)
+            print("requested:", t1, t2, need_icversion, "valid in IC:", v1, v2, vv)
 
-        m_on = (idx['VSTART'] < t1) & (idx['VSTOP'] > t2) & (idx['VERSION'] == self.get_icversion(icroot))
+        m_on = (idx['VSTART'] < t1) & (idx['VSTOP'] > t2) & (idx['VERSION'] == need_icversion)
         print("found valid:", sum(m_on))
 
         if sum(m_on)==0:
             raise NoValidIC("for range: %.10lg - %.10lg; have from %.10lg to %.10lg"%(t1, t2, min(idx['VSTART']), max(idx['VSTOP'])))
 
         print(idx[m_on])
-        order = np.argsort(idx[m_on]['VSTART'])
-        member_location_rel = idx[m_on]['MEMBER_LOCATION'][order[-1]]
-        print("newest", member_location_rel)
+        member_location_rel = idx[m_on]['MEMBER_LOCATION'][-1]
+        print("last valid", member_location_rel)
 
         member_location = os.path.abspath(os.path.dirname(idxfn) + "/" + member_location_rel)
 
