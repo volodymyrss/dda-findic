@@ -90,7 +90,7 @@ class FindICIndexEntry(ddosa.DataAnalysis):
         return entry['member_location']
 
     def get_version(self):
-        return self.get_signature()+"."+self.version +".icversion" + str(self.ic_version)
+        return self.get_signature()+"."+self.version +".icversion" + str(self.icversion)
 
     #@property
     #def icroot(self):
