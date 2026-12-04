@@ -60,6 +60,8 @@ class FindICIndexEntry(ddosa.DataAnalysis):
     version_from_index=True
     input_icroot=ddosa.ICRoot
 
+    version="v2"
+
  #   run_for_hashe = True
     #version_from_index=False
 
