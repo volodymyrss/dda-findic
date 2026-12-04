@@ -122,11 +122,14 @@ class FindICIndexEntry(ddosa.DataAnalysis):
         for v1, v2, vv in zip(idx['VSTART'],idx['VSTOP'],idx['VERSION']):
             print("requested:", t1, t2, need_icversion, "valid in IC:", v1, v2, vv)
 
-        m_on = (idx['VSTART'] < t1) & (idx['VSTOP'] > t2) & (idx['VERSION'] == need_icversion)
+        m_time = (idx['VSTART'] < t1) & (idx['VSTOP'] > t2)
+        m_on = m_time & (idx['VERSION'] == need_icversion)
         print("found valid:", sum(m_on))
 
         if sum(m_on)==0:
-            raise NoValidIC("for range: %.10lg - %.10lg; have from %.10lg to %.10lg"%(t1, t2, min(idx['VSTART']), max(idx['VSTOP'])))
+            raise NoValidIC("for range: %.10lg - %.10lg, version %s; have from %.10lg to %.10lg; versions valid in this range: %s; all versions: %s"%(
+                t1, t2, need_icversion, min(idx['VSTART']), max(idx['VSTOP']),
+                sorted(set(idx['VERSION'][m_time].tolist())), sorted(set(idx['VERSION'].tolist()))))
 
         print(idx[m_on])
         member_location_rel = idx[m_on]['MEMBER_LOCATION'][-1]
